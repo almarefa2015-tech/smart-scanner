@@ -41,10 +41,10 @@ android {
             manifestPlaceholders = [admobAppId: 'ca-app-pub-3940256099942544~3347511713']
         }
         release {
-            // TODO: replace with the real AdMob ids of this app before publishing
-            buildConfigField 'String', 'BANNER_ID', '"ca-app-pub-3940256099942544/9214589741"'
-            buildConfigField 'String', 'INTERSTITIAL_ID', '"ca-app-pub-3940256099942544/1033173712"'
-            manifestPlaceholders = [admobAppId: 'ca-app-pub-3940256099942544~3347511713']
+            // Real AdMob ids (account almarefa2015, app "Smart Scanner")
+            buildConfigField 'String', 'BANNER_ID', '"ca-app-pub-2190356904946294/1787840215"'
+            buildConfigField 'String', 'INTERSTITIAL_ID', '"ca-app-pub-2190356904946294/1915319378"'
+            manifestPlaceholders = [admobAppId: 'ca-app-pub-2190356904946294~2442446338']
             minifyEnabled false
             if (ksFile) signingConfig signingConfigs.release
         }
