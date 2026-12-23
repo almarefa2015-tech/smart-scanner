@@ -1,0 +1,72 @@
+plugins { id 'com.android.application' }
+
+def ksFile = System.getenv("KEYSTORE_FILE")
+def ksPass = System.getenv("KEYSTORE_PASSWORD")
+def ksAlias = System.getenv("KEY_ALIAS")
+def ksKeyPass = System.getenv("KEY_PASSWORD")
+
+android {
+    namespace 'com.nilesafe.smartscanner'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.nilesafe.smartscanner"
+        minSdk 24
+        targetSdk 36
+        versionCode = Integer.parseInt((project.findProperty('verCode') ?: '1').toString())
+        versionName "0.1.0"
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
+    }
+
+    buildFeatures { buildConfig true }
+    lint { checkReleaseBuilds false; abortOnError false }
+    androidResources { noCompress += ['onnx', 'traineddata'] }
+
+    signingConfigs {
+        release {
+            if (ksFile) {
+                storeFile = file(ksFile)
+                storePassword = ksPass
+                keyAlias = ksAlias
+                keyPassword = ksKeyPass
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Google's official TEST ad ids
+            buildConfigField 'String', 'BANNER_ID', '"ca-app-pub-3940256099942544/9214589741"'
+            buildConfigField 'String', 'INTERSTITIAL_ID', '"ca-app-pub-3940256099942544/1033173712"'
+            manifestPlaceholders = [admobAppId: 'ca-app-pub-3940256099942544~3347511713']
+        }
+        release {
+            // TODO: replace with the real AdMob ids of this app before publishing
+            buildConfigField 'String', 'BANNER_ID', '"ca-app-pub-3940256099942544/9214589741"'
+            buildConfigField 'String', 'INTERSTITIAL_ID', '"ca-app-pub-3940256099942544/1033173712"'
+            manifestPlaceholders = [admobAppId: 'ca-app-pub-3940256099942544~3347511713']
+            minifyEnabled false
+            if (ksFile) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.core:core:1.13.1'                                       // FileProvider
+    implementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1'
+    implementation 'com.google.mlkit:text-recognition:16.0.1'                        // Latin OCR
+    implementation 'com.google.mlkit:language-id:17.0.6'
+    implementation 'com.google.mlkit:translate:17.0.3'
+    implementation 'cz.adaptech.tesseract4android:tesseract4android:4.9.0'           // Arabic OCR
+    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.20.0'           // tashkeel (CATT)
+    implementation 'com.tom-roush:pdfbox-android:2.0.27.0'                          // text from PDF files
+    implementation 'com.google.android.gms:play-services-ads:23.6.0'
+    implementation 'com.google.android.ump:user-messaging-platform:3.1.0'
+    implementation 'com.android.billingclient:billing:7.1.1'
+}
