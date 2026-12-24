@@ -231,7 +231,8 @@ public class MainActivity extends Activity {
                         (br, list) -> { if (br.getResponseCode() == BillingClient.BillingResponseCode.OK) handlePurchases(list, true); });
                 List<QueryProductDetailsParams.Product> ps = new ArrayList<>();
                 ps.add(QueryProductDetailsParams.Product.newBuilder().setProductId(SUB_ID).setProductType(BillingClient.ProductType.SUBS).build());
-                billing.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(ps).build(), (br, d) -> {
+                billing.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(ps).build(), (br, res) -> {
+                    List<ProductDetails> d = res == null ? null : res.getProductDetailsList();
                     if (br.getResponseCode() == BillingClient.BillingResponseCode.OK && d != null && !d.isEmpty()) subDetails = d.get(0);
                 });
             }
