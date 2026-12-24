@@ -102,7 +102,6 @@ public class MainActivity extends Activity {
     private AdView banner;
     private InterstitialAd interstitial;
     private boolean adsStarted = false;
-    private int exportCount = 0;
 
     private BillingClient billing;
     private ProductDetails subDetails;
@@ -177,15 +176,19 @@ public class MainActivity extends Activity {
                 });
     }
 
-    /** after every 2nd export for free users */
-    private void maybeInterstitial() {
-        exportCount++;
-        if (premium || exportCount % 2 != 0 || interstitial == null) return;
+    private long lastAdAt = 0;
+
+    /** interstitial before scan/import and before translate/read aloud (free users, at most once a minute) */
+    private void adThen(final String tag) {
+        final String cb = "window.__adDone&&window.__adDone(" + q(tag) + ")";
+        long now = System.currentTimeMillis();
+        if (premium || interstitial == null || now - lastAdAt < 60_000) { js(cb); if (interstitial == null && !premium) loadInterstitial(); return; }
         final InterstitialAd ad = interstitial;
         interstitial = null;
+        lastAdAt = now;
         ad.setFullScreenContentCallback(new FullScreenContentCallback() {
-            @Override public void onAdDismissedFullScreenContent() { loadInterstitial(); }
-            @Override public void onAdFailedToShowFullScreenContent(AdError e) { loadInterstitial(); }
+            @Override public void onAdDismissedFullScreenContent() { loadInterstitial(); js(cb); }
+            @Override public void onAdFailedToShowFullScreenContent(AdError e) { loadInterstitial(); js(cb); }
         });
         ad.show(this);
     }
@@ -635,7 +638,6 @@ public class MainActivity extends Activity {
                         js("window.__busy&&window.__busy(false)");
                         if ("save".equals(mode)) saveAs(ff, mm); else share(ff, mm);
                         js("window.__exported&&window.__exported(true)");
-                        maybeInterstitial();
                     });
                 } catch (Throwable e) {
                     js("window.__busy&&window.__busy(false)");
@@ -687,6 +689,9 @@ public class MainActivity extends Activity {
                 billing.launchBillingFlow(MainActivity.this, BillingFlowParams.newBuilder().setProductDetailsParamsList(pl).build());
             });
         }
+
+        @JavascriptInterface
+        public void showAd(final String tag) { runOnUiThread(() -> adThen(tag)); }
 
         @JavascriptInterface
         public void exitApp() { runOnUiThread(MainActivity.this::finish); }

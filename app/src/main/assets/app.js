@@ -133,8 +133,8 @@ function renderHome() {
       return `<div class="doc" data-id="${esc(d.id)}">${th}<div><div class="t">${esc(d.title)}</div>
         <div class="s">${fmtDate(d.created)} · ${p.length} ${esc(t('pages'))}${d.hasText ? ' · 🔤' : ''}</div></div></div>`;
     }).join('') : `<div class="empty">${esc(t('empty')).replace(/\n/g, '<br>')}</div>`}</div>`;
-  $('#bScan').onclick = () => { if (!canUse('scan')) return; NA && NA.scan(); };
-  $('#bImp').onclick = () => { if (!canUse('scan')) return; NA && NA.importFile(); };
+  $('#bScan').onclick = () => { if (!canUse('scan')) return; withAd('scan', () => NA && NA.scan()); };
+  $('#bImp').onclick = () => { if (!canUse('scan')) return; withAd('import', () => NA && NA.importFile()); };
   $('#bSet').onclick = openSettings;
   if ($('#bPrem')) $('#bPrem').onclick = () => openPremium('');
   document.querySelectorAll('.doc').forEach(el => el.onclick = () => go({ v: 'doc', id: el.dataset.id }));
@@ -273,9 +273,11 @@ function translateSheet() {
   $('#go').onclick = () => {
     const dst = $('#tl').value; store.set('trTo', dst); closeSheet();
     if (!canUse('tr')) return;
-    busy(true, t('reading'));
-    pendingTr = dst;
-    if (isArabic(DOC.text)) window.__lang('ar'); else NA.detectLang(DOC.text);
+    withAd('translate', () => {
+      busy(true, t('reading'));
+      pendingTr = dst;
+      if (isArabic(DOC.text)) window.__lang('ar'); else NA.detectLang(DOC.text);
+    });
   };
 }
 let pendingTr = null;
@@ -356,10 +358,10 @@ function renderText(id, tab) {
   document.querySelectorAll('.tool').forEach(b => b.onclick = () => {
     const a = b.dataset.a; saveEdits();
     if (a === 'copy') { NA.copyText(textOf(cur.tab)); toast(t('copied')); }
-    else if (a === 'read') startRead(textOf(cur.tab), cur.tab);
+    else if (a === 'read') { const tx = textOf(cur.tab), tb = cur.tab; withAd('read', () => startRead(tx, tb)); }
     else docAction(a);
   });
-  if (cur.autoRead) { cur.autoRead = false; startRead(txt, tab); }
+  if (cur.autoRead) { cur.autoRead = false; withAd('read', () => startRead(txt, tab)); }
 }
 function saveEdits() {
   const ed = $('#ed');
@@ -447,7 +449,12 @@ function exportSheet() {
   draw();
 }
 window.__exported = ok => { if (!ok) toast(t('failed')); else setTimeout(doneTask, 1500); };
-window.__saved = ok => toast(ok ? t('saved') : t('failed'));
+
+/* interstitial ad before an action (native decides: free users, max once a minute) */
+const adQ = {};
+function withAd(tag, fn) { if (!NA || !NA.showAd) return fn(); adQ[tag] = fn; NA.showAd(tag); }
+window.__adDone = tag => { const f = adQ[tag]; delete adQ[tag]; if (f) f(); };
+window.__saved = ok => { toast(ok ? t('saved') : t('failed')); if (ok) setTimeout(askRate, 1200); };
 
 /* ------------------------------------------------------------------ rating request after a finished task (once) */
 function doneTask() {
@@ -455,6 +462,12 @@ function doneTask() {
   r.tasks++;
   store.set('rate_s', r);
   if (r.done || r.later >= 2 || r.tasks < 2 || (r.tasks - 2) % 4 !== 0) return;
+  askRate();
+}
+/* after the user saves a file: five-star rating request (until rated, at most 3 "later") */
+function askRate() {
+  const r = store.get('rate_s', { done: false, later: 0, tasks: 0 });
+  if (r.done || r.later >= 3) return;
   setTimeout(() => {
     if (!$('#sheet').classList.contains('hidden') || reading) return;
     sheet(`<h2 style="text-align:center">${esc(t('rateT'))}</h2><div class="stars">★★★★★</div>
